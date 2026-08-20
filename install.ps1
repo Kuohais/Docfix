@@ -2,11 +2,11 @@
 #
 # 在「文章仓库根目录」下执行：
 #   powershell -ExecutionPolicy Bypass -File tools\install.ps1
-# 首次安装需指定工具仓库地址：
-#   $env:DOCFIX_REPO = "<git地址>"; powershell -ExecutionPolicy Bypass -File install.ps1
+# 需要换源时设 $env:DOCFIX_REPO 覆盖默认地址。
 
 $ErrorActionPreference = 'Stop'
 $Target = 'tools'
+$RepoUrl = if ($env:DOCFIX_REPO) { $env:DOCFIX_REPO } else { 'https://github.com/Kuohais/Docfix.git' }
 
 function Say($m) { Write-Host "[docfix] $m" }
 function Die($m) { Write-Host "[docfix] $m" -ForegroundColor Red; exit 1 }
@@ -28,10 +28,9 @@ if (Test-Path "$Target\.git") {
     Say '已安装，执行更新…'
     git -C $Target pull --ff-only
 } else {
-    if (-not $env:DOCFIX_REPO) { Die '请设置工具仓库地址：$env:DOCFIX_REPO = "<git地址>"' }
     if (Test-Path $Target) { Die "$Target 已存在且不是 git 仓库，请先处理" }
     Say "拉取工具到 $Target\ …"
-    git clone --depth 1 $env:DOCFIX_REPO $Target
+    git clone --depth 1 $RepoUrl $Target
 }
 
 # 让文章仓库忽略工具目录，只作用于本地，不需要提 PR

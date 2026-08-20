@@ -10,7 +10,7 @@
 在**文章仓库的根目录**下执行：
 
 ```bash
-git clone <工具仓库地址> tools
+git clone https://github.com/Kuohais/Docfix.git tools
 node tools/docfix/docfix.mjs doctor
 ```
 

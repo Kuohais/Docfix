@@ -7,7 +7,7 @@
 #   ./tools/install.sh
 set -euo pipefail
 
-REPO_URL="${DOCFIX_REPO:-}"
+REPO_URL="${DOCFIX_REPO:-https://github.com/Kuohais/Docfix.git}"
 TARGET="tools"
 
 say() { printf '[docfix] %s\n' "$1"; }
@@ -26,7 +26,7 @@ if [ -d "$TARGET/.git" ]; then
   say "已安装，执行更新…"
   git -C "$TARGET" pull --ff-only
 else
-  [ -n "$REPO_URL" ] || die "请设置工具仓库地址：DOCFIX_REPO=<git地址> ./install.sh"
+  [ -n "$REPO_URL" ] || die "工具仓库地址为空，可用 DOCFIX_REPO=<git地址> 覆盖"
   [ -e "$TARGET" ] && die "$TARGET 已存在且不是 git 仓库，请先处理"
   say "拉取工具到 $TARGET/ …"
   git clone --depth 1 "$REPO_URL" "$TARGET"

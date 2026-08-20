@@ -1,8 +1,8 @@
 # 给「文章仓库」用的 workflow —— 不是本工具仓库自己的 CI。
 #
-# 用法：把本文件复制到文章仓库的 .github/workflows/docfix.yml，
-# 并在仓库 Settings → Secrets and variables → Actions 里配置变量 DOCFIX_REPO
-# 为工具仓库的地址（私有仓库还需配 DOCFIX_TOKEN）。
+# 用法：把本文件复制到文章仓库的 .github/workflows/docfix.yml 即可。
+# 默认从 https://github.com/Kuohais/Docfix 拉取工具；换源时在仓库
+# Settings → Secrets and variables → Actions 里配置变量 DOCFIX_REPO 覆盖。
 #
 # 作用：PR 改动的文章如果 docfix 还能改写，就判失败，并把 diff 评论到 PR 上。
 
@@ -31,7 +31,7 @@ jobs:
       # 工具代码不在本仓库，运行时拉取
       - name: 拉取 docfix
         run: |
-          git clone --depth 1 "${{ vars.DOCFIX_REPO }}" tools
+          git clone --depth 1 "${{ vars.DOCFIX_REPO || 'https://github.com/Kuohais/Docfix.git' }}" tools
 
       - name: 找出本 PR 改动的文章
         id: changed
