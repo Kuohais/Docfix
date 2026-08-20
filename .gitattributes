@@ -1,0 +1,5 @@
+# golden 用例是逐字符比对的，换行符必须跨平台一致，否则 Windows 上会误判失败
+* text=auto eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
