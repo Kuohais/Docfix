@@ -1,0 +1,177 @@
+{
+  "id": "model-deploy-vllm",
+  "title": "{{model_display_name}}模型部署",
+  "deploy_phases": [
+    { "id": "prepare", "label": "环境准备" },
+    { "id": "container", "label": "容器与镜像" },
+    { "id": "weights", "label": "模型权重" },
+    { "id": "serve", "label": "启动服务" },
+    { "id": "verify", "label": "推理验证" },
+    { "id": "benchmark", "label": "性能评测（可选）" }
+  ],
+  "required": [
+    "model_display_name",
+    "model_path",
+    "mirror_installer_url",
+    "installer_filename",
+    "docker_image_tag"
+  ],
+  "intro": [
+    "本文介绍在 CoreX SDK {{sdk_version}} + {{arch}} 环境下，使用 vLLM 部署 {{model_display_name}} 并完成基础推理验证的完整流程。"
+  ],
+  "sections": [
+    {
+      "id": "env",
+      "level": 1,
+      "phase": "prepare",
+      "title": "测试环境",
+      "requires": ["sdk_version", "gpu_model", "arch", "gpu_count"],
+      "prose": [
+        "● SDK 版本：{{sdk_version}}",
+        "● GPU 型号：{{gpu_model}}",
+        "● CPU 架构：{{arch}}",
+        "● 模型所需最低 GPU 数量：{{gpu_count}}",
+        "",
+        "驱动与 SDK 安装说明见：{{assets.driver_docs_url}}"
+      ]
+    },
+    {
+      "id": "container",
+      "level": 1,
+      "phase": "container",
+      "title": "二、创建容器",
+      "subsections": [
+        {
+          "id": "get_image",
+          "title": "1、获取镜像",
+          "after": ["env"],
+          "requires": ["mirror_installer_url", "installer_filename"],
+          "prose": [
+            "从以下地址下载镜像安装包：",
+            "",
+            "{{mirror_installer_url}}",
+            "",
+            "下载完成后，应得到文件：`{{installer_filename}}`"
+          ]
+        },
+        {
+          "id": "deploy_image",
+          "title": "2、镜像部署",
+          "after": ["get_image"],
+          "requires": ["installer_filename"],
+          "commands": "bash {{installer_filename}}"
+        },
+        {
+          "id": "create_container",
+          "title": "3、创建容器",
+          "after": ["deploy_image"],
+          "requires": ["container_name", "docker_image_tag"],
+          "commands": "docker run -dit \\\n  -v /usr/src:/usr/src \\\n  -v /lib/modules:/lib/modules \\\n  -v /dev:/dev \\\n  -v {{data_mount}}:{{data_mount}} \\\n  -v /home:/home \\\n  --network=host \\\n  --name={{container_name}} \\\n  --ipc=host \\\n  --privileged \\\n  --cap-add=ALL \\\n  --pid=host \\\n  {{docker_image_tag}} \\\n  /bin/bash"
+        }
+      ]
+    },
+    {
+      "id": "deploy_model",
+      "level": 1,
+      "phase": "weights",
+      "title": "三、模型部署",
+      "subsections": [
+        {
+          "id": "enter_container",
+          "title": "0、进入容器",
+          "phase": "weights",
+          "after": ["create_container"],
+          "requires": ["container_name"],
+          "note": "以下操作在容器内执行。",
+          "commands": "docker exec -it {{container_name}} bash"
+        },
+        {
+          "id": "download_weights",
+          "title": "1、下载模型权重",
+          "after": ["enter_container"],
+          "variants": [
+            {
+              "when": { "weight_source": "modelscope" },
+              "requires": ["modelscope_id", "model_path"],
+              "prose": [
+                "通过 ModelScope 下载 {{model_display_name}} 模型权重："
+              ],
+              "commands": "pip install modelscope\nmodelscope download --model {{modelscope_id}} --local_dir {{model_path}}"
+            },
+            {
+              "when": { "weight_source": "url" },
+              "requires": ["model_weight_url", "model_path", "model_weight_filename"],
+              "prose": [
+                "从以下地址下载模型权重文件：",
+                "",
+                "{{model_weight_url}}",
+                "",
+                "下载到目录：`{{model_path}}`"
+              ],
+              "commands": "mkdir -p {{model_path}}\nwget -O {{model_path}}/{{model_weight_filename}} {{model_weight_url}}"
+            },
+            {
+              "when": { "weight_source": "local" },
+              "requires": ["model_path"],
+              "prose": [
+                "模型权重已放置在本地目录：`{{model_path}}`",
+                "",
+                "请确认该目录下包含完整的模型文件（如 `config.json`、权重分片或 `.pt` 文件）。"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "start_model",
+          "title": "2、启动模型服务",
+          "phase": "serve",
+          "after": ["download_weights"],
+          "requires": ["model_path", "tensor_parallel_size", "service_host", "service_port"],
+          "commands": "export VLLM_ENFORCE_CUDA_GRAPH=1\npython3 -m vllm.entrypoints.openai.api_server \\\n  --model {{model_path}}/ \\\n  --gpu-memory-utilization {{gpu_memory_utilization}} \\\n  --max-model-len {{max_model_len}} \\\n  --max-num-seqs {{max_num_seqs}} \\\n  --tensor-parallel-size {{tensor_parallel_size}} \\\n  --host {{service_host}} \\\n  --port {{service_port}} \\\n  --trust-remote-code"
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "level": 1,
+      "phase": "verify",
+      "title": "四、推理验证",
+      "subsections": [
+        {
+          "id": "curl_test",
+          "title": "1、curl 请求测试",
+          "after": ["start_model"],
+          "requires": ["model_path", "service_host", "service_port"],
+          "commands": "curl -X POST \"http://{{service_host}}:{{service_port}}/v1/chat/completions\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\n  \"model\": \"{{model_path}}/\",\n  \"messages\": [{\"role\": \"user\", \"content\": \"介绍一下人工智能\"}],\n  \"temperature\": 0.0,\n  \"max_tokens\": 512\n}'"
+        }
+      ]
+    },
+    {
+      "id": "benchmark",
+      "level": 1,
+      "phase": "benchmark",
+      "title": "五、Benchmark 测试（可选）",
+      "optional": true,
+      "subsections": [
+        {
+          "id": "benchmark_download",
+          "title": "1、获取 benchmark 工具",
+          "after": ["curl_test"],
+          "requires": ["benchmark_tool_url"],
+          "prose": [
+            "从以下地址下载 benchmark 工具包：",
+            "",
+            "{{benchmark_tool_url}}"
+          ]
+        },
+        {
+          "id": "benchmark_run",
+          "title": "2、执行 benchmark",
+          "after": ["benchmark_download"],
+          "requires": ["benchmark_tool_path", "model_path", "container_name", "service_host", "service_port"],
+          "commands": "docker exec -it {{container_name}} bash\ncd {{benchmark_tool_path}}\npython3 benchmark_serving.py \\\n  --model {{model_path}}/ \\\n  --dataset-name random \\\n  --random-input-len 4096 \\\n  --random-output-len 4096 \\\n  --num-prompts 1 \\\n  --host {{service_host}} \\\n  --port {{service_port}}"
+        }
+      ]
+    }
+  ]
+}

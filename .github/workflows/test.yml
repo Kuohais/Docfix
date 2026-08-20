@@ -1,0 +1,31 @@
+name: docfix tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  golden:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # 工具靠相对路径 tools/../.. 定位文章仓库，这里造一个最小骨架来满足它
+      - name: 搭建测试用仓库骨架
+        run: |
+          mkdir -p _fixture/tools
+          cp -r docfix docfix-ui _fixture/tools/
+          echo '[]' > _fixture/blogs.json
+
+      - name: 跑 golden 回归
+        working-directory: _fixture
+        run: node --test tools/docfix/tests/*.test.mjs
+
+      - name: 环境自检
+        working-directory: _fixture
+        run: node tools/docfix/docfix.mjs doctor

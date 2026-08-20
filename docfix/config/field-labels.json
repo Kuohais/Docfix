@@ -1,0 +1,72 @@
+{
+  "mirror_installer_url": {
+    "label": "镜像安装包地址",
+    "hint": "corex-docker-installer-*.run 的下载 URL",
+    "placeholder": "https://developer.example.com/downloads/..."
+  },
+  "installer_filename": {
+    "label": "镜像安装包文件名",
+    "hint": "与下载地址对应的 .run 文件名",
+    "placeholder": "corex-docker-installer-4.4.0-....run"
+  },
+  "docker_image_tag": {
+    "label": "Docker 镜像标签",
+    "hint": "docker run 最后一行的镜像名，如 corex:4.4.0",
+    "placeholder": "corex:4.4.0"
+  },
+  "model_display_name": {
+    "label": "模型显示名称",
+    "hint": "文档标题中展示的模型名",
+    "placeholder": "Qwen2.5-Coder-32B-Instruct"
+  },
+  "modelscope_id": {
+    "label": "ModelScope 模型 ID",
+    "hint": "modelscope download --model 后的 ID",
+    "placeholder": "Qwen/Qwen2.5-Coder-32B-Instruct"
+  },
+  "model_path": {
+    "label": "模型本地路径",
+    "hint": "权重落盘目录，需与启动命令一致",
+    "placeholder": "/data/models/Qwen2.5-Coder-32B-Instruct"
+  },
+  "model_weight_url": {
+    "label": "模型权重直链",
+    "hint": "wget 下载用的 .pt / .safetensors 等直链",
+    "placeholder": "https://..."
+  },
+  "model_weight_filename": {
+    "label": "权重文件名",
+    "hint": "直链下载后的本地文件名",
+    "placeholder": "model.pt"
+  },
+  "benchmark_tool_url": {
+    "label": "Benchmark 工具下载地址",
+    "hint": "vllm_benchmark 等工具包 URL",
+    "placeholder": "https://..."
+  },
+  "benchmark_tool_path": {
+    "label": "Benchmark 工具路径",
+    "hint": "容器内 benchmark 脚本所在目录",
+    "placeholder": "/data/models/vllm_benchmark"
+  },
+  "dataset_name": {
+    "label": "数据集名称",
+    "hint": "评测数据集显示名",
+    "placeholder": "MathVista"
+  },
+  "dataset_split": {
+    "label": "数据集划分",
+    "hint": "如 testmini",
+    "placeholder": "testmini"
+  },
+  "dataset_id": {
+    "label": "HuggingFace 数据集 ID",
+    "hint": "load_dataset 的第一个参数",
+    "placeholder": "AI4Math/MathVista"
+  },
+  "eval_script_path": {
+    "label": "评测脚本路径",
+    "hint": "如 ./mathvista.py",
+    "placeholder": "./mathvista.py"
+  }
+}

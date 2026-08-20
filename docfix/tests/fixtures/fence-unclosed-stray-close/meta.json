@@ -1,0 +1,8 @@
+{
+  "description": "auto-generated 2026-08-20",
+  "changes": {
+    "fence-repair": 1,
+    "fence-stray-drop": 1,
+    "fence-wrap": 7
+  }
+}

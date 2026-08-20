@@ -1,0 +1,10 @@
+{
+  "description": "auto-generated 2026-08-18",
+  "changes": {
+    "prompt-strip": 5,
+    "fence-wrap": 7,
+    "fence-output": 2,
+    "heading-numbering": 3,
+    "heading-relevel": 4
+  }
+}

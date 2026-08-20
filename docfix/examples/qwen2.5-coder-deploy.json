@@ -1,0 +1,20 @@
+{
+  "model_display_name": "Qwen2.5-Coder-32B-Instruct",
+  "modelscope_id": "Qwen/Qwen2.5-Coder-32B-Instruct",
+  "model_path": "/data/models/Qwen2.5-Coder-32B-Instruct",
+  "models": ["Qwen2.5-Coder-32B-Instruct"],
+  "weight_source": "modelscope",
+
+  "mirror_installer_url": "https://developer.example.com/downloads/corex-docker-installer-4.4.0-10.2-ubuntu20.04-llm-py3.10-x86_64.run",
+  "installer_filename": "corex-docker-installer-4.4.0-10.2-ubuntu20.04-llm-py3.10-x86_64.run",
+  "docker_image_tag": "corex:4.4.0",
+
+  "benchmark_tool_url": "https://developer.example.com/downloads/vllm_benchmark.tar.gz",
+  "benchmark_tool_path": "/data/models/vllm_benchmark",
+
+  "sdk_version": "4.4.0",
+  "gpu_model": "MR100",
+  "arch": "x86_64",
+  "gpu_count": 4,
+  "container_name": "sdk440llm"
+}

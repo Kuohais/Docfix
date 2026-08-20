@@ -1,0 +1,64 @@
+{
+  "default": [
+    "mirror_installer_url",
+    "installer_filename",
+    "docker_image_tag",
+    "model_display_name",
+    "modelscope_id",
+    "model_path"
+  ],
+  "by_category": {
+    "8a20978a940105aa019405920c690108": [
+      "mirror_installer_url",
+      "installer_filename",
+      "docker_image_tag",
+      "model_path",
+      "modelscope_id",
+      "benchmark_tool_url",
+      "benchmark_tool_path"
+    ],
+    "8a16948a96d310e30196f279c7e90851": [
+      "model_display_name",
+      "modelscope_id",
+      "model_path",
+      "mirror_installer_url",
+      "docker_image_tag"
+    ],
+    "8a16948a96d310e30196f27c73730867": [
+      "model_display_name",
+      "modelscope_id",
+      "model_path",
+      "mirror_installer_url",
+      "docker_image_tag"
+    ],
+    "8a16948a9d03d6e9019d19487b000d05": [
+      "model_display_name",
+      "modelscope_id",
+      "model_path",
+      "mirror_installer_url",
+      "docker_image_tag"
+    ],
+    "8a16948a9da0acbe019da890f0fa0170": [
+      "model_display_name",
+      "modelscope_id",
+      "model_path",
+      "mirror_installer_url",
+      "docker_image_tag"
+    ],
+    "8a16948a966ab1440196a85b2e8a02db": [
+      "model_display_name",
+      "modelscope_id",
+      "model_path",
+      "mirror_installer_url",
+      "docker_image_tag"
+    ],
+    "8a16948a9a4cb023019cad6b59570f2c": [
+      "mirror_installer_url",
+      "installer_filename",
+      "docker_image_tag",
+      "model_path",
+      "modelscope_id",
+      "benchmark_tool_url"
+    ]
+  }
+}

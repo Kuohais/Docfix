@@ -1,0 +1,152 @@
+{
+  "id": "model-deploy-vllm-bench",
+  "title": "{{dataset_name}}（{{dataset_split}}）测试指导",
+  "deploy_phases": [
+    { "id": "prepare", "label": "环境准备" },
+    { "id": "container", "label": "容器与镜像" },
+    { "id": "weights", "label": "模型权重" },
+    { "id": "serve", "label": "启动服务" },
+    { "id": "dataset", "label": "数据集准备" },
+    { "id": "evaluate", "label": "评测验证" }
+  ],
+  "required": [
+    "model_display_name",
+    "model_path",
+    "mirror_installer_url",
+    "installer_filename",
+    "docker_image_tag",
+    "dataset_name",
+    "dataset_split",
+    "dataset_id"
+  ],
+  "intro": [
+    "{{model_display_name}}模型部署 + {{dataset_name}}数据集测试（SDK{{sdk_version}} + {{arch}}）"
+  ],
+  "sections": [
+    {
+      "id": "env",
+      "level": 1,
+      "phase": "prepare",
+      "title": "测试环境",
+      "requires": ["sdk_version", "gpu_model", "arch", "gpu_count"],
+      "prose": [
+        "● SDK 版本：{{sdk_version}}",
+        "● GPU 型号：{{gpu_model}}",
+        "● CPU 架构：{{arch}}",
+        "● 模型所需最低 GPU 数量：{{gpu_count}}",
+        "",
+        "驱动与 SDK 安装说明见：{{assets.driver_docs_url}}"
+      ]
+    },
+    {
+      "id": "container",
+      "level": 1,
+      "phase": "container",
+      "title": "二、创建容器",
+      "subsections": [
+        {
+          "id": "get_image",
+          "title": "1、获取镜像",
+          "after": ["env"],
+          "requires": ["mirror_installer_url", "installer_filename"],
+          "prose": [
+            "从以下地址下载镜像安装包：",
+            "",
+            "{{mirror_installer_url}}"
+          ]
+        },
+        {
+          "id": "deploy_image",
+          "title": "2、部署镜像",
+          "after": ["get_image"],
+          "requires": ["installer_filename"],
+          "prose": ["执行安装脚本完成镜像部署："],
+          "commands": "bash {{installer_filename}}"
+        },
+        {
+          "id": "create_container",
+          "title": "3、创建容器",
+          "after": ["deploy_image"],
+          "requires": ["container_name", "docker_image_tag"],
+          "prose": ["使用以下命令创建并启动容器："],
+          "commands": "docker run -dit \\\n  -v /usr/src:/usr/src \\\n  -v /lib/modules:/lib/modules \\\n  -v /dev:/dev \\\n  -v {{data_mount}}:{{data_mount}} \\\n  -v /home:/home \\\n  --network=host \\\n  --name={{container_name}} \\\n  --ipc=host \\\n  --privileged \\\n  --cap-add=ALL \\\n  --pid=host \\\n  {{docker_image_tag}} \\\n  /bin/bash"
+        }
+      ]
+    },
+    {
+      "id": "deploy_model",
+      "level": 1,
+      "phase": "weights",
+      "title": "三、模型部署",
+      "subsections": [
+        {
+          "id": "enter_container",
+          "title": "0、进入容器",
+          "after": ["create_container"],
+          "requires": ["container_name"],
+          "note": "以下操作在容器内执行。",
+          "commands": "docker exec -it {{container_name}} bash"
+        },
+        {
+          "id": "download_weights",
+          "title": "1、下载权重",
+          "after": ["enter_container"],
+          "variants": [
+            {
+              "when": { "weight_source": "modelscope" },
+              "requires": ["modelscope_id", "model_path"],
+              "prose": ["通过 ModelScope 下载 {{model_display_name}} 模型权重："],
+              "commands": "pip install modelscope\npip install --upgrade modelscope\nmodelscope download --model {{modelscope_id}} --local_dir {{model_path}}"
+            },
+            {
+              "when": { "weight_source": "url" },
+              "requires": ["model_weight_url", "model_path", "model_weight_filename"],
+              "prose": [
+                "从以下地址下载模型权重：",
+                "",
+                "{{model_weight_url}}"
+              ],
+              "commands": "mkdir -p {{model_path}}\nwget -O {{model_path}}/{{model_weight_filename}} {{model_weight_url}}"
+            }
+          ]
+        },
+        {
+          "id": "start_model",
+          "title": "2、启动模型",
+          "phase": "serve",
+          "after": ["download_weights"],
+          "requires": ["model_path", "tensor_parallel_size", "service_host", "service_port"],
+          "commands": "export VLLM_ENFORCE_CUDA_GRAPH=1\nexport TORCHDYNAMO_DISABLE=1\nvllm serve {{model_path}}/ --trust_remote_code --tensor_parallel_size {{tensor_parallel_size}} --max_model_len {{max_model_len}} --max-num-seqs {{max_num_seqs}} --enable-chunked-prefill --gpu-memory-utilization {{gpu_memory_utilization}} --host {{service_host}} --port {{service_port}}"
+        }
+      ]
+    },
+    {
+      "id": "dataset",
+      "level": 1,
+      "phase": "dataset",
+      "title": "四、{{dataset_name}}测试验证",
+      "subsections": [
+        {
+          "id": "download_dataset",
+          "title": "1、下载数据集",
+          "after": ["start_model"],
+          "requires": ["dataset_hub", "dataset_id", "dataset_split", "dataset_save_dir"],
+          "prose": [
+            "使用 Hugging Face datasets 下载 {{dataset_name}}（{{dataset_split}} 划分）："
+          ],
+          "commands": "export DATASET_HUB={{dataset_hub}}\npip install datasets tqdm pillow\npython3 - <<'PY'\nfrom datasets import load_dataset\nimport os\n\nsave_dir = \"{{dataset_save_dir}}\"\nos.makedirs(save_dir, exist_ok=True)\n\nds = load_dataset(\"{{dataset_id}}\", split=\"{{dataset_split}}\")\nprint(\"rows:\", len(ds))\nprint(\"saved under:\", save_dir)\nPY"
+        },
+        {
+          "id": "run_eval",
+          "title": "2、执行评测脚本",
+          "after": ["download_dataset"],
+          "requires": ["eval_script_path", "service_host", "service_port", "model_path"],
+          "prose": [
+            "确认模型服务已启动后，执行评测脚本："
+          ],
+          "commands": "python3 {{eval_script_path}}"
+        }
+      ]
+    }
+  ]
+}

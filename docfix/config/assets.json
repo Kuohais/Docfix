@@ -1,0 +1,48 @@
+{
+  "fixed": {
+    "mirror_portal_url": "https://developer.example.com/downloads",
+    "sdk_docs_url": "https://developer.example.com/docs/sdk",
+    "driver_docs_url": "https://developer.example.com/docs/driver",
+    "support_email": "developers@iluvatar.com"
+  },
+  "defaults": {
+    "sdk_version": "4.4.0",
+    "arch": "x86_64",
+    "gpu_model": "MR100",
+    "gpu_count": 4,
+    "data_mount": "/data",
+    "models_dir": "/data/models",
+    "container_name": "sdk440llm",
+    "service_host": "0.0.0.0",
+    "service_port": 8000,
+    "tensor_parallel_size": 4,
+    "max_model_len": 8192,
+    "max_num_seqs": 32,
+    "gpu_memory_utilization": 0.9,
+    "weight_source": "modelscope",
+    "dataset_hub": "huggingface",
+    "dataset_save_dir": "./dataset",
+    "eval_script_path": "./eval.py"
+  },
+  "flexible": [
+    "mirror_installer_url",
+    "installer_filename",
+    "docker_image_tag",
+    "model_display_name",
+    "modelscope_id",
+    "model_path",
+    "model_weight_url",
+    "model_weight_filename",
+    "benchmark_tool_url",
+    "benchmark_tool_path",
+    "dataset_name",
+    "dataset_split",
+    "dataset_id",
+    "eval_script_path"
+  ],
+  "_comment": {
+    "fixed": "软件栈、驱动文档等全站固定地址，改一次全站生效",
+    "defaults": "有合理默认值的参数，params 里可不写",
+    "flexible": "每篇文章不同，必须在 params JSON 里提供（镜像包 URL、模型路径、权重直链等）"
+  }
+}

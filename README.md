@@ -1,0 +1,92 @@
+# docfix —— 开发者网站文档转换工具
+
+把从富文本编辑器粘出来的 Markdown 整理成规范格式：命令补代码框、标题分层级、清掉粘贴残留。
+**全程在你本机跑，不联网、不调用任何大模型 API。**
+
+## 安装（一次）
+
+前置只有一个：Node.js 18 以上（[官网下载 LTS](https://nodejs.org)）。
+
+在**文章仓库的根目录**下执行：
+
+```bash
+git clone <工具仓库地址> tools
+node tools/docfix/docfix.mjs doctor
+```
+
+`doctor` 会检查 Node 版本、目录位置、文章索引是否就位。看到「一切正常」就装好了。
+
+> 工具必须放在「文章仓库根目录/tools」下，它靠这个相对位置找到文章。
+> 装错位置 `doctor` 会直接告诉你。
+
+让 git 忽略这个目录，避免污染文章仓库的提交（只影响你本地，不需要提 PR）：
+
+```bash
+echo "/tools/" >> .git/info/exclude
+```
+
+## 日常使用
+
+### 图形界面（推荐）
+
+```bash
+node tools/docfix-ui/server.mjs
+```
+
+浏览器打开 <http://127.0.0.1:4173>。Windows 可直接双击 `tools/docfix-ui/start.bat`，
+macOS / Linux 用 `./tools/docfix-ui/start.sh`。
+
+端口被占用时可以自己指定：`node tools/docfix-ui/server.mjs 8080`；不指定则自动往后顺延找空闲端口。
+
+工作流是：**选文档 → 点「转换」→ 看 Diff → 确认没问题再保存**。
+详细的窗口和侧栏说明见 [docfix-ui/README.md](docfix-ui/README.md)。
+
+### 命令行
+
+```bash
+# 干跑，只看会改什么，不写盘
+node tools/docfix/docfix.mjs fix --file=xxx.md
+
+# 确认无误后写回
+node tools/docfix/docfix.mjs fix --file=xxx.md --write
+
+# 全库体检，按问题类聚合
+node tools/docfix/docfix.mjs scan-corpus
+```
+
+## 提 PR 之前
+
+改完文章，正常走文章仓库的 PR 流程即可。工具目录被 git 忽略，不会混进你的改动。
+
+建议在提交前跑一次干跑确认没有遗漏：
+
+```bash
+node tools/docfix/docfix.mjs fix --file=你改的文章.md
+```
+
+如果它还能改出东西，说明还有没整理干净的地方。
+
+## 更新工具
+
+```bash
+git -C tools pull
+```
+
+## 两件必须知道的事
+
+**工具不是全自动的。** 它只修自己有把握的部分。侧栏里标着「疑似」的条目是**提示你手动处理**，
+点转换不会动它们——这是刻意的设计，因为那类判断宽松，自动改写容易改坏内容。
+
+**转换通过不等于文档合格。** 工具看不见的问题还有不少（裸配置片段、纯文字充当标题等）。
+最后还是要自己扫一眼，判断标准很简单：**该是代码的地方有没有代码框，该是标题的地方是不是真标题**。
+
+## 出问题时
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| 提示找不到 blogs.json | 不在文章仓库根目录下运行 | `cd` 到仓库根目录再执行 |
+| 改了工具代码但 UI 没反应 | Node 启动时已把代码读进内存 | 重启 UI 进程，光刷新页面没用 |
+| 端口被占用 | 上次的进程还在 | 换端口 `server.mjs 8080`，或不带参数让它自动选 |
+| 转换结果不对 | 可能是规则漏洞 | 把原文片段发给维护者，会补成测试用例 |
+
+先跑 `node tools/docfix/docfix.mjs doctor`，多数环境问题它能直接指出来。

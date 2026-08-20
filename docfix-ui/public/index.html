@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>docfix-ui | 开发者网站文档转换系统</title>
+  <link rel="stylesheet" href="/app.css" />
+  <script src="/md.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">docfix-ui <span class="brand-sep">|</span> 开发者网站文档转换系统</div>
+    <div class="file-picker">
+      <input id="fileFilter" type="search" placeholder="搜索标题 / 文件名…" autocomplete="off" />
+      <select id="fileSelect"><option value="">选择文档…</option></select>
+    </div>
+    <div id="metaBadges" class="badges"></div>
+    <div id="findingBadges" class="badges finding-badges" hidden></div>
+    <div id="changeBadges" class="badges change-badges" hidden></div>
+    <div class="spacer"></div>
+    <div class="pane-toggles" id="paneToggles">
+      <button type="button" data-pane="original" class="toggle">原文预览</button>
+      <button type="button" data-pane="source" class="toggle">转换后源码</button>
+      <button type="button" data-pane="result" class="toggle">转换后预览</button>
+      <button type="button" data-pane="diff" class="toggle">Diff</button>
+      <button type="button" data-pane="panel" class="toggle">侧栏</button>
+    </div>
+    <button id="btnPostprocess" type="button" class="primary" disabled title="Ctrl+Enter">转换</button>
+    <button id="btnSave" type="button" disabled title="Ctrl+S">保存</button>
+  </header>
+
+  <main class="workspace" id="workspace">
+
+    <section class="pane" data-pane="original">
+      <div class="pane-head">
+        <span class="pane-name">原文预览</span>
+        <span class="pane-sub" id="originalSub">未打开文档</span>
+        <span class="grow"></span>
+        <button type="button" class="mini" data-reload>重新载入</button>
+        <button type="button" class="mini close" data-close="original" title="关闭">×</button>
+      </div>
+      <div id="originalView" class="preview-body"></div>
+    </section>
+    <div class="splitter" data-splitter></div>
+
+    <section class="pane" data-pane="source">
+      <div class="pane-head">
+        <span class="pane-name">转换后源码</span>
+        <span class="pane-sub" id="sourceSub">可编辑</span>
+        <span class="grow"></span>
+        <button type="button" class="mini close" data-close="source" title="关闭">×</button>
+      </div>
+      <div class="source-wrap">
+        <pre id="sourceGutter" class="source-gutter" aria-hidden="true"></pre>
+        <textarea id="source" class="code-area" spellcheck="false"></textarea>
+      </div>
+    </section>
+    <div class="splitter" data-splitter></div>
+
+    <section class="pane" data-pane="result">
+      <div class="pane-head">
+        <span class="pane-name">转换后预览</span>
+        <span class="grow"></span>
+        <button type="button" class="mini close" data-close="result" title="关闭">×</button>
+      </div>
+      <div id="resultView" class="preview-body"></div>
+    </section>
+    <div class="splitter" data-splitter></div>
+
+    <section class="pane" data-pane="diff">
+      <div class="pane-head">
+        <span class="pane-name">行级 Diff</span>
+        <span class="pane-sub" id="diffSub">转换后显示</span>
+        <span class="grow"></span>
+        <label class="diff-filter">
+          <input type="checkbox" id="diffOnlyChanged" checked />
+          仅改动
+        </label>
+        <label class="diff-filter" title="只显示 medium / low 置信度相关行">
+          <input type="checkbox" id="diffOnlyReview" />
+          仅需审阅
+        </label>
+        <button type="button" class="mini close" data-close="diff" title="关闭">×</button>
+      </div>
+      <div id="diffView" class="diff-body">
+        <div class="diff-empty">打开文档并执行「转换」后，这里显示原文 → 转换结果的行级差异。可用顶栏打开本窗口。</div>
+      </div>
+    </section>
+    <div class="splitter" data-splitter></div>
+
+    <aside class="pane" data-pane="panel">
+      <div class="pane-head panel-tabs">
+        <button type="button" class="tab on" data-tab="findings">问题 <span id="tabFindingCount" class="tab-count">0</span></button>
+        <button type="button" class="tab" data-tab="changes">改动 <span id="tabChangeCount" class="tab-count">0</span></button>
+        <button type="button" class="tab" data-tab="corpus">语料</button>
+        <button type="button" class="tab" data-tab="fields">资源</button>
+        <span class="grow"></span>
+        <button type="button" class="mini close" data-close="panel" title="关闭">×</button>
+      </div>
+
+      <div class="tab-pane on" data-tab-pane="findings">
+        <div class="findings-toolbar">
+          <select id="findingSeverityFilter">
+            <option value="all">全部级别</option>
+            <option value="error">仅 error</option>
+            <option value="warn">error + warn</option>
+          </select>
+          <button type="button" class="mini" id="btnRescan">重新扫描</button>
+        </div>
+        <div id="findingsList" class="findings-list">
+          <div class="issue">请先在上方选择一篇文档</div>
+        </div>
+      </div>
+
+      <div class="tab-pane" data-tab-pane="changes">
+        <div class="findings-toolbar">
+          <select id="changeConfidenceFilter">
+            <option value="review">需审阅 (medium+low)</option>
+            <option value="all">全部置信度</option>
+            <option value="high">仅 high</option>
+            <option value="medium">仅 medium</option>
+            <option value="low">仅 low</option>
+          </select>
+        </div>
+        <div id="changesList" class="findings-list">
+          <div class="finding-empty" style="background:#152238;border-color:#1e3a8a;color:#93c5fd">转换后这里列出改动类型与置信度</div>
+        </div>
+        <p class="panel-hint">high 可默认接受；medium / low 请结合 Diff「仅需审阅」核对后再保存。</p>
+      </div>
+
+      <div class="tab-pane" data-tab-pane="corpus">
+        <div class="findings-toolbar">
+          <select id="corpusScope">
+            <option value="all">全部</option>
+            <option value="unpublished">未发布</option>
+            <option value="published">已发布</option>
+          </select>
+          <button type="button" class="mini" id="btnCorpusScan">扫描语料</button>
+        </div>
+        <div id="corpusList" class="findings-list">
+          <div class="finding-empty">按问题类聚合全库干跑结果。修某一类后重扫，看该类计数是否下降。扫描后点文章名可直接打开那篇。</div>
+        </div>
+        <p class="panel-hint">等价 CLI：<code>node tools/docfix/docfix.mjs scan-corpus --scope=all</code></p>
+      </div>
+
+      <div class="tab-pane" data-tab-pane="fields">
+        <form id="fieldForm" class="field-form"></form>
+        <div class="panel-actions">
+          <button id="btnApply" type="button" class="primary" disabled>应用到文档</button>
+        </div>
+        <p class="panel-hint">填写后点「应用」，替换转换后源码里的 <code>{{字段名}}</code>。固定地址见 <code>config/assets.json</code>。</p>
+      </div>
+    </aside>
+
+  </main>
+
+  <footer class="status" id="status">就绪 · 快捷键：Ctrl+Enter 转换 · Ctrl+S 保存</footer>
+  <script src="/app.js"></script>
+</body>
+</html>

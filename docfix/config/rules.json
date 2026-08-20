@@ -1,0 +1,57 @@
+{
+  "rules": [
+    {
+      "id": "contact-email-block",
+      "confidence": "high",
+      "scope": "prose",
+      "patterns": [
+        "请联系developers@iluvatar.com获取相关文件",
+        "请联系developers@iluvatar.com获取支持",
+        "密码请联系developers@iluvatar.com获取支持",
+        "请联系官方售后支持人员",
+        "请联系技术支持"
+      ],
+      "replace": "请从 {{assets.mirror_portal_url}} 下载所需资源"
+    },
+    {
+      "id": "sftp-download-hint",
+      "confidence": "low",
+      "scope": "prose",
+      "patterns": [
+        "通过SFTP下载",
+        "所有离线包通过 SFTP 下载"
+      ],
+      "replace": "从开发者资源页下载"
+    },
+    {
+      "id": "cuda-prose-graph",
+      "confidence": "high",
+      "scope": "prose",
+      "patterns": [
+        {
+          "match": "CUDA Graph",
+          "replace": "图执行模式"
+        },
+        {
+          "match": "CUDA 显存",
+          "replace": "设备显存"
+        }
+      ]
+    },
+    {
+      "id": "gpu-vendor-neutral",
+      "confidence": "high",
+      "scope": "prose",
+      "patterns": [
+        {
+          "match": "NVIDIA GPU",
+          "replace": "加速卡"
+        },
+        {
+          "match": "英伟达",
+          "replace": "第三方硬件厂商"
+        }
+      ]
+    }
+  ]
+}

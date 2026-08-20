@@ -1,0 +1,8 @@
+{
+  "description": "auto-generated 2026-08-18",
+  "changes": {
+    "prompt-strip": 2,
+    "fence-output": 2,
+    "fence-wrap": 6
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "model_display_name": "Qwen3-VL-30B-A3B-Instruct",
+  "modelscope_id": "Qwen/Qwen3-VL-30B-A3B-Instruct",
+  "model_path": "/data/models/Qwen3-VL-30B-A3B-Instruct",
+  "models": ["Qwen3-VL-30B-A3B-Instruct"],
+  "datasets": ["MathVista"],
+
+  "weight_source": "modelscope",
+
+  "mirror_installer_url": "https://developer.example.com/downloads/corex-docker-installer-4.4.0-10.2-ubuntu20.04-llm-py3.10-x86_64.run",
+  "installer_filename": "corex-docker-installer-4.4.0-10.2-ubuntu20.04-llm-py3.10-x86_64.run",
+  "docker_image_tag": "corex:4.4.0",
+
+  "dataset_name": "MathVista",
+  "dataset_split": "testmini",
+  "dataset_id": "AI4Math/MathVista",
+  "dataset_save_dir": "./mathvista/testmini",
+  "eval_script_path": "./mathvista.py",
+
+  "service_host": "127.0.0.1",
+  "service_port": 12345,
+  "max_model_len": 8196,
+  "gpu_memory_utilization": 0.7
+}

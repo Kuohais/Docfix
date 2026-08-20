@@ -1,0 +1,21 @@
+{
+  "enabled": true,
+  "append_on_apply": false,
+  "separator": "---",
+  "heading": "## 声明",
+  "intro": [
+    "本文所涉第三方模型、数据集及软件的名称、商标归其各自权利人所有，本文仅出于技术说明目的引用，不表示任何形式的关联或背书。"
+  ],
+  "model_note_default": "由对应权利人发布，遵循其原始开源许可，使用前请阅读该模型在 ModelScope 上的许可条款。",
+  "model_notes": {
+    "Qwen2.5-Coder-32B-Instruct": "由阿里云通义千问团队发布，遵循其原始开源许可。",
+    "Qwen3-VL-30B-A3B-Instruct": "由阿里云通义千问团队发布，遵循其原始开源许可。"
+  },
+  "dataset_note_default": "遵循其原始许可，仅供评测用途。",
+  "dataset_notes": {
+    "MathVista": "由 AI4Math 发布。"
+  },
+  "footer": [
+    "本文中的性能数据基于文首所述软硬件环境实测得出，仅供参考，不构成任何性能承诺。"
+  ]
+}

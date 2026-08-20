@@ -1,0 +1,12 @@
+{
+  "model_display_name": "Custom-Model-7B",
+  "model_path": "/data/models/custom-model-7b",
+  "models": ["Custom-Model-7B"],
+  "weight_source": "url",
+  "model_weight_url": "https://developer.example.com/downloads/custom-model-7b.pt",
+  "model_weight_filename": "custom-model-7b.pt",
+
+  "mirror_installer_url": "https://developer.example.com/downloads/corex-docker-installer-4.4.0-10.2-ubuntu20.04-llm-py3.10-x86_64.run",
+  "installer_filename": "corex-docker-installer-4.4.0-10.2-ubuntu20.04-llm-py3.10-x86_64.run",
+  "docker_image_tag": "corex:4.4.0"
+}

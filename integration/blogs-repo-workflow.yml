@@ -1,0 +1,126 @@
+# 给「文章仓库」用的 workflow —— 不是本工具仓库自己的 CI。
+#
+# 用法：把本文件复制到文章仓库的 .github/workflows/docfix.yml，
+# 并在仓库 Settings → Secrets and variables → Actions 里配置变量 DOCFIX_REPO
+# 为工具仓库的地址（私有仓库还需配 DOCFIX_TOKEN）。
+#
+# 作用：PR 改动的文章如果 docfix 还能改写，就判失败，并把 diff 评论到 PR 上。
+
+name: docfix
+
+on:
+  pull_request:
+    paths: ['**.md']
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  changed-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # 工具代码不在本仓库，运行时拉取
+      - name: 拉取 docfix
+        run: |
+          git clone --depth 1 "${{ vars.DOCFIX_REPO }}" tools
+
+      - name: 找出本 PR 改动的文章
+        id: changed
+        run: |
+          base="${{ github.event.pull_request.base.sha }}"
+          head="${{ github.event.pull_request.head.sha }}"
+          files=$(git diff --name-only --diff-filter=ACM "$base" "$head" -- '*.md' | grep -v '^tools/' || true)
+          if [ -z "$files" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            printf '%s\n' "$files" > changed.txt
+            cat changed.txt
+          fi
+
+      - name: 对改动的文章跑 docfix
+        if: steps.changed.outputs.skip == 'false'
+        run: |
+          while IFS= read -r f; do
+            node tools/docfix/docfix.mjs fix --file="$(basename "$f")" --write || true
+          done < changed.txt
+
+      - name: 生成 diff
+        if: steps.changed.outputs.skip == 'false'
+        id: diff
+        run: |
+          if git diff --quiet -- '*.md'; then
+            echo "clean=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "clean=false" >> "$GITHUB_OUTPUT"
+            git diff -- '*.md' > docfix.diff
+            mkdir -p docfix-fixed
+            git diff --name-only -- '*.md' | while IFS= read -r f; do
+              cp "$f" "docfix-fixed/$(basename "$f")"
+            done
+          fi
+
+      - name: 上传修复后的文档
+        if: steps.diff.outputs.clean == 'false'
+        id: artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: docfix-fixed
+          path: docfix-fixed/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: 在 PR 上评论
+        if: steps.diff.outputs.clean == 'false'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let diff = fs.readFileSync('docfix.diff', 'utf8');
+            const LIMIT = 60000;
+            if (diff.length > LIMIT) diff = diff.slice(0, LIMIT) + '\n... diff 过长已截断，完整内容见下载链接 ...';
+            const url = '${{ steps.artifact.outputs.artifact-url }}';
+            const body = [
+              '## Docfix 建议的修改',
+              '',
+              '本 PR 改动的文章仍存在需要修改的地方，Docfix 已在下方为你列出。',
+              '在本地执行下面的命令并提交即可转绿：',
+              '',
+              '```bash',
+              'node tools/docfix/docfix.mjs fix --file=你改的文章.md --write',
+              '```',
+              '',
+              url ? `也可以[直接下载修复后的文档](${url})覆盖本地文件。` : '',
+              '',
+              '<details><summary>展开完整 diff</summary>',
+              '',
+              '```diff',
+              diff,
+              '```',
+              '',
+              '</details>',
+            ].join('\n');
+            await github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body,
+            });
+
+      - name: 判定
+        if: steps.changed.outputs.skip == 'false'
+        run: |
+          if [ "${{ steps.diff.outputs.clean }}" != "true" ]; then
+            echo "docfix 仍能改写本 PR 的文章，请在本地跑一遍后提交"
+            exit 1
+          fi
+          echo "改动的文章已符合规范"

@@ -1,0 +1,44 @@
+{
+  "heading": {
+    "strip_numbering": true,
+    "normalize_spacing": true,
+    "relevel": true,
+    "repair_emphasis": true,
+    "promote_numbered_bold": true
+  },
+  "fence": {
+    "trim_edges": true,
+    "max_blank_lines": 1
+  },
+  "env_section": {
+    "enabled": true,
+    "canonical_title": "测试环境",
+    "bullet": "●",
+    "title_patterns": ["测试环境", "测试条件", "环境要求", "运行环境", "测试环节"],
+    "field_order": ["SDK 版本", "GPU 型号", "CPU 架构", "模型所需最低 GPU 数量"],
+    "key_aliases": {
+      "SDK版本": "SDK 版本",
+      "sdk版本": "SDK 版本",
+      "SDK 版本": "SDK 版本",
+      "GPU型号": "GPU 型号",
+      "GPU 型号": "GPU 型号",
+      "显卡型号": "GPU 型号",
+      "CPU架构": "CPU 架构",
+      "CPU 架构": "CPU 架构",
+      "架构": "CPU 架构",
+      "模型所需最低GPU数量": "模型所需最低 GPU 数量",
+      "模型所需最低 GPU 数量": "模型所需最低 GPU 数量",
+      "GPU数量": "模型所需最低 GPU 数量",
+      "最低GPU数量": "模型所需最低 GPU 数量"
+    },
+    "placeholder": "（待补充）"
+  },
+  "_comment": {
+    "heading.strip_numbering": "删除标题中的「一、」「1、」等序号前缀，含转义反斜杠 1\\. 与零宽字符",
+    "heading.relevel": "按序号重排层级：主题=一级，中文数字章节=二级，阿拉伯数字子步骤=三级",
+    "heading.repair_emphasis": "修复 **#****Qwen** / ### **Qwen****-x** 等富文本撕碎标题，并删除空 ** 行",
+    "heading.promote_numbered_bold": "同节内出现两行以上连续序号的纯加粗行（**1）xx** **2）xx**）时还原为标题；孤例与序号不连续的一律不动",
+    "fence.trim_edges": "```bash 后与结束 ``` 前不留空行",
+    "env_section": "把首个环境章节规范成统一的项目符号格式"
+  }
+}
