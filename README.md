@@ -7,23 +7,30 @@
 
 前置只有一个：Node.js 18 以上（[官网下载 LTS](https://nodejs.org)）。
 
-在**文章仓库的根目录**下执行：
+在**文章仓库的根目录**下执行两条命令。第一条拉工具，第二条收尾——
+它会让 git 忽略工具目录、跑一遍环境自检，Windows 上还会生成桌面快捷方式。
+
+Windows：
+
+```powershell
+git clone https://github.com/Kuohais/Docfix.git tools
+powershell -ExecutionPolicy Bypass -File tools\install.ps1
+```
+
+macOS / Linux：
 
 ```bash
 git clone https://github.com/Kuohais/Docfix.git tools
-node tools/docfix/docfix.mjs doctor
+./tools/install.sh
 ```
 
-`doctor` 会检查 Node 版本、目录位置、文章索引是否就位。看到「一切正常」就装好了。
+看到自检输出「一切正常」就装好了。
 
-> 工具必须放在「文章仓库根目录/tools」下，它靠这个相对位置找到文章。
-> 装错位置 `doctor` 会直接告诉你。
+> 目录名必须是 `tools`，且必须在文章仓库根目录下——工具靠这个相对位置找到文章。
+> 装错位置自检会直接告诉你。
 
-让 git 忽略这个目录，避免污染文章仓库的提交（只影响你本地，不需要提 PR）：
-
-```bash
-echo "/tools/" >> .git/info/exclude
-```
+忽略规则写在 `.git/info/exclude` 里，只对你本地生效，工具目录不会混进文章仓库的提交，
+也不需要为它提 PR。
 
 ## 日常使用
 

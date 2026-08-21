@@ -1,7 +1,11 @@
-# docfix 安装脚本（Windows PowerShell）
+﻿# docfix 安装 / 更新脚本（Windows PowerShell）
 #
-# 在「文章仓库根目录」下执行：
+# 先把工具拉下来，再在「文章仓库根目录」下执行本脚本收尾：
+#   git clone https://github.com/Kuohais/Docfix.git tools
 #   powershell -ExecutionPolicy Bypass -File tools\install.ps1
+#
+# 它会补上 git 忽略规则、跑环境自检、生成桌面快捷方式。
+# 之后重复执行即为更新（等价于 git -C tools pull）。
 # 需要换源时设 $env:DOCFIX_REPO 覆盖默认地址。
 
 $ErrorActionPreference = 'Stop'
@@ -18,7 +22,8 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
     Die '未找到 git'
 }
 
-$nodeMajor = [int](node -p 'process.versions.node.split(".")[0]')
+# 不要在这里的表达式里写双引号：PowerShell 传参时会把它们吃掉，node 会收到语法错误的表达式
+$nodeMajor = [int](node -p "parseInt(process.versions.node, 10)")
 if ($nodeMajor -lt 18) { Die "Node 版本过低（当前 $(node -v)），需要 18 以上" }
 
 if (-not (Test-Path .git)) { Die '请在文章仓库的根目录下执行本脚本' }
@@ -45,5 +50,11 @@ if (-not (Test-Path $exclude) -or -not (Select-String -Path $exclude -Pattern ([
 Write-Host ''
 node "$Target\docfix\docfix.mjs" doctor
 
+$shortcut = Join-Path $Target 'docfix-ui\create-shortcut.ps1'
+if (Test-Path $shortcut) {
+    Write-Host ''
+    & powershell -ExecutionPolicy Bypass -File $shortcut
+}
+
 Write-Host ''
-Say '启动工作台：node tools\docfix-ui\server.mjs（或双击 tools\docfix-ui\start.bat）'
+Say '双击桌面的「docfix 工作台」即可启动，浏览器会自动打开。'

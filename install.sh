@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# docfix 安装脚本（macOS / Linux）
+# docfix 安装 / 更新脚本（macOS / Linux）
 #
-# 在「文章仓库根目录」下执行：
-#   bash <(curl -fsSL <本文件的 raw 地址>)
-# 或先 clone 再执行：
+# 先把工具拉下来，再在「文章仓库根目录」下执行本脚本收尾：
+#   git clone https://github.com/Kuohais/Docfix.git tools
 #   ./tools/install.sh
+#
+# 它会补上 git 忽略规则、修好脚本执行权限、跑环境自检。
+# 之后重复执行即为更新（等价于 git -C tools pull）。
 set -euo pipefail
 
 REPO_URL="${DOCFIX_REPO:-https://github.com/Kuohais/Docfix.git}"
@@ -46,4 +48,4 @@ echo
 node "$TARGET/docfix/docfix.mjs" doctor
 
 echo
-say "启动工作台：node tools/docfix-ui/server.mjs"
+say "启动工作台：./tools/docfix-ui/start.sh（浏览器会自动打开）"
