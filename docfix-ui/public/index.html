@@ -161,6 +161,7 @@
             <input type="password" id="publishToken" placeholder="ghp_… 需要 repo 权限" autocomplete="off" />
             <button type="button" class="mini" id="btnSaveToken">保存</button>
             <button type="button" class="mini" id="btnClearToken">清除</button>
+            <button type="button" class="mini" id="btnCheckAccess">检测权限</button>
           </div>
           <p class="panel-hint">保存在仓库之外，不会随提交泄露；界面不回显内容。</p>
         </div>
@@ -168,6 +169,14 @@
         <div class="publish-section">
           <div class="publish-label">改动的文章</div>
           <div id="publishFiles" class="publish-files">读取中…</div>
+        </div>
+
+        <div class="publish-section" id="publishEntriesSection" hidden>
+          <div class="publish-label">
+            新文章的索引信息 <span id="publishEntryHint" class="publish-state"></span>
+          </div>
+          <div id="publishEntries"></div>
+          <p class="panel-hint">每勾选一篇新文章就自动多一行，数量始终对齐。索引会基于上游最新的 blogs.json 重建，只插入这里填的条目。</p>
         </div>
 
         <div class="publish-section">

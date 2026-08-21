@@ -5,7 +5,8 @@
  */
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRemote, validateBranch, validateFiles } from '../lib/publish.mjs';
+import { classifySelection, parseRemote, prHead, validateBranch, validateFiles } from '../lib/publish.mjs';
+import { idFromFile, mergeIndex, normalizeEntry, validateEntries } from '../lib/blog-index.mjs';
 import { looksLikeToken, redact } from '../lib/credentials.mjs';
 
 describe('parseRemote', () => {
@@ -65,8 +66,13 @@ describe('validateFiles', () => {
     assert.ok(validateFiles(null));
   });
 
-  it('非 Markdown 被拒', () => {
-    assert.match(validateFiles(['blogs.json']), /只能提交 Markdown/);
+  it('索引不接受手工勾选：由工具依上游重建', () => {
+    assert.match(validateFiles(['blogs.json']), /不用勾选/);
+  });
+
+  it('其他非 Markdown 仍被拒', () => {
+    assert.match(validateFiles(['config.yml']), /只能提交 Markdown/);
+    assert.match(validateFiles(['images/a.png']), /只能提交 Markdown/);
   });
 
   it('工具自身的文件被拒', () => {
@@ -77,6 +83,88 @@ describe('validateFiles', () => {
   it('路径穿越被拒', () => {
     assert.match(validateFiles(['../outside.md']), /非法路径/);
     assert.match(validateFiles(['/etc/x.md']), /非法路径/);
+  });
+});
+
+describe('prHead', () => {
+  it('有写权限时直接用分支名', () => {
+    assert.equal(prHead({ mode: 'direct', pushOwner: 'Deep-Spark' }, 'docfix/x'), 'docfix/x');
+  });
+
+  it('走 fork 时必须带上 owner 前缀', () => {
+    assert.equal(prHead({ mode: 'fork', pushOwner: 'Kuohais' }, 'docfix/x'), 'Kuohais:docfix/x');
+  });
+});
+
+describe('classifySelection', () => {
+  const base = new Set(['keep.md', 'blogs.json']);
+  const tracked = new Set(['keep.md', 'internal.md', 'blogs.json']);
+
+  it('区分新文章、已有文章与上游已删除的文章', () => {
+    const r = classifySelection(['keep.md', 'internal.md', 'brand-new.md'], base, tracked);
+    assert.deepEqual(r.existing, ['keep.md']);
+    assert.deepEqual(r.removedUpstream, ['internal.md'], '上游删过的必须单独拎出来');
+    assert.deepEqual(r.fresh, ['brand-new.md']);
+  });
+
+  it('本地未跟踪且上游没有的才算新文章', () => {
+    const r = classifySelection(['brand-new.md'], base, tracked);
+    assert.deepEqual(r.fresh, ['brand-new.md']);
+    assert.equal(r.removedUpstream.length, 0);
+  });
+});
+
+describe('索引条目', () => {
+  const ok = { id: 'my-post', title: '标题', category: '模型部署', pubtime: '20260821150000', tags: 'x86_64,vLLM' };
+
+  it('id 由文件名推出', () => {
+    assert.equal(idFromFile('my-post.md'), 'my-post');
+  });
+
+  it('只保留上游的字段，tags 支持逗号分隔', () => {
+    const e = normalizeEntry(ok);
+    assert.deepEqual(Object.keys(e), ['id', 'title', 'category', 'pubtime', 'visible', 'tags']);
+    assert.deepEqual(e.tags, ['x86_64', 'vLLM']);
+    assert.equal(e.visible, true);
+  });
+
+  it('内部字段不会被带进去', () => {
+    const e = normalizeEntry({ ...ok, author: '张三', content_text: '正文', content_hash: 'abc' });
+    assert.equal('author' in e, false);
+    assert.equal('content_text' in e, false);
+  });
+
+  it('条目数与新文章数必须一致', () => {
+    assert.match(validateEntries([], ['a.md']), /数量必须一致/);
+    assert.match(validateEntries([ok, ok], ['my-post.md']), /数量必须一致/);
+  });
+
+  it('条目 id 必须对上文件名', () => {
+    assert.match(validateEntries([ok], ['other.md']), /没有对应的新文章文件/);
+    assert.equal(validateEntries([ok], ['my-post.md']), null);
+  });
+
+  it('缺字段与时间格式错误都被拦下', () => {
+    assert.match(validateEntries([{ ...ok, title: '' }], ['my-post.md']), /缺少标题/);
+    assert.match(validateEntries([{ ...ok, category: '' }], ['my-post.md']), /缺少分类/);
+    assert.match(validateEntries([{ ...ok, pubtime: '2026' }], ['my-post.md']), /14 位数字/);
+  });
+
+  it('并入上游索引：追加新条目，同 id 则更新', () => {
+    const upstream = JSON.stringify([{ id: 'old', title: '旧', category: 'c', pubtime: '20260101000000', visible: true, tags: [] }]);
+    const merged = JSON.parse(mergeIndex(upstream, [ok]));
+    assert.equal(merged.length, 2);
+    assert.equal(merged[0].id, 'old', '上游原有条目必须原样保留');
+    assert.equal(merged[1].id, 'my-post');
+
+    const updated = JSON.parse(mergeIndex(upstream, [{ ...ok, id: 'old', title: '新标题' }]));
+    assert.equal(updated.length, 1, '同 id 是更新不是追加');
+    assert.equal(updated[0].title, '新标题');
+  });
+
+  it('带 BOM 的上游索引也能解析', () => {
+    const merged = JSON.parse(mergeIndex('\uFEFF[]', [ok]));
+    assert.equal(merged.length, 1);
   });
 });
 

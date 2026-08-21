@@ -25,8 +25,8 @@ import {
 import { flattenFindings, FINDING_META } from './lib/findings.mjs';
 import { summarizeChanges } from '../docfix/lib/confidence.mjs';
 import { parseCorpusScanArgs, runCorpusScan } from '../docfix/lib/corpus-scan.mjs';
-import { getPublishStatus, publish } from '../docfix/lib/publish.mjs';
-import { writeCredentials, clearCredentials, CREDENTIALS_PATH } from '../docfix/lib/credentials.mjs';
+import { getPublishStatus, publish, checkAccess, parseRemote } from '../docfix/lib/publish.mjs';
+import { writeCredentials, clearCredentials, readCredentials, CREDENTIALS_PATH } from '../docfix/lib/credentials.mjs';
 import { loadIndex, selectFiles } from '../docfix/lib/shared.mjs';
 
 const UI_ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -226,6 +226,19 @@ async function handleApi(req, res, url) {
     return json(res, 200, { ...getPublishStatus(), credentialsPath: CREDENTIALS_PATH });
   }
 
+  if (req.method === 'GET' && url.pathname === '/api/publish/access') {
+    const s = getPublishStatus();
+    if (!s.ready) return json(res, 400, { error: s.reason });
+    const { token } = readCredentials();
+    if (!token) return json(res, 400, { error: '还没配置 GitHub token' });
+    const [owner, repo] = s.remote.split('/');
+    try {
+      return json(res, 200, await checkAccess(token, owner, repo));
+    } catch (err) {
+      return json(res, 400, { error: err.message });
+    }
+  }
+
   if (req.method === 'POST' && url.pathname === '/api/publish/credentials') {
     const body = await readBody(req);
     try {
@@ -249,6 +262,7 @@ async function handleApi(req, res, url) {
         title: body.title,
         body: body.body || '',
         files: body.files || [],
+        entries: body.entries || [],
       });
       return json(res, 200, r);
     } catch (err) {

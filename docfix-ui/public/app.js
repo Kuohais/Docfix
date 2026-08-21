@@ -1107,6 +1107,7 @@ function initEvents() {
       .then(() => setStatus('token 已清除'))
       .catch((e) => setStatus(e.message, true))
   );
+  $('#btnCheckAccess').addEventListener('click', () => checkAccess());
   $('#btnPublishRefresh').addEventListener('click', () => loadPublishStatus());
   $('#btnPublish').addEventListener('click', () => doPublish());
 
@@ -1157,17 +1158,37 @@ async function loadPublishStatus() {
     $('#publishTokenState').textContent = s.hasToken ? '已配置' : '未配置';
     $('#publishTokenState').classList.toggle('on', !!s.hasToken);
 
-    filesEl.innerHTML = s.files.length
-      ? s.files
-          .map(
-            (f, i) => `<label class="publish-file">
-              <input type="checkbox" data-publish-file="${escapeAttr(f.file)}" ${i === 0 ? 'checked' : ''} />
-              <span class="publish-file-state">${escapeHtml(f.state || 'M')}</span>
-              <span>${escapeHtml(fileLabel(f.file))}</span>
-            </label>`
-          )
-          .join('')
+    const KIND = {
+      new: { tag: '新文章', cls: 'kind-new' },
+      existing: { tag: '已有', cls: 'kind-existing' },
+      'removed-upstream': { tag: '上游已删除', cls: 'kind-blocked' },
+      unknown: { tag: '', cls: '' },
+    };
+    const row = (f, checked) => {
+      const k = KIND[f.kind] || KIND.unknown;
+      const blocked = f.kind === 'removed-upstream';
+      return `<label class="publish-file ${blocked ? 'blocked' : ''}" ${
+        blocked ? 'title="上游已删除这篇文章，多半是不对外公开的内容，不能重新提交"' : ''
+      }>
+        <input type="checkbox" data-publish-file="${escapeAttr(f.file)}" data-kind="${escapeAttr(f.kind)}"
+          ${checked ? 'checked' : ''} ${blocked ? 'disabled' : ''} />
+        <span class="publish-file-state">${escapeHtml(f.state || 'M')}</span>
+        <span>${escapeHtml(f.kind === 'new' ? f.file : fileLabel(f.file))}</span>
+        ${k.tag ? `<span class="publish-kind ${k.cls}">${k.tag}</span>` : ''}
+      </label>`;
+    };
+
+    // 新文章排前面，上游已删除的沉底且不可勾选
+    const order = { new: 0, existing: 1, unknown: 2, 'removed-upstream': 3 };
+    const sorted = [...s.files].sort((a, b) => (order[a.kind] ?? 9) - (order[b.kind] ?? 9));
+    filesEl.innerHTML = sorted.length
+      ? sorted.map((f) => row(f, f.kind === 'new')).join('')
       : '<div class="finding-empty">没有改动的文章</div>';
+
+    filesEl.querySelectorAll('[data-publish-file]').forEach((el) =>
+      el.addEventListener('change', syncEntries)
+    );
+    syncEntries();
 
     if (!$('#publishBranch').value) $('#publishBranch').value = defaultBranchName();
   } catch (e) {
@@ -1183,6 +1204,79 @@ async function saveToken() {
   input.value = '';
   setStatus('token 已保存到仓库之外');
   await loadPublishStatus();
+}
+
+/** 勾选的新文章各自对应一行索引信息，勾选变化时增删对应行（已填内容保留） */
+function syncEntries() {
+  const section = $('#publishEntriesSection');
+  const host = $('#publishEntries');
+  const fresh = [...document.querySelectorAll('[data-publish-file]:checked')]
+    .filter((el) => el.dataset.kind === 'new')
+    .map((el) => el.dataset.publishFile);
+
+  section.hidden = fresh.length === 0;
+  $('#publishEntryHint').textContent = fresh.length ? `${fresh.length} 篇新文章` : '';
+
+  const kept = new Map(
+    [...host.querySelectorAll('[data-entry-id]')].map((el) => [el.dataset.entryId, el])
+  );
+
+  host.innerHTML = '';
+  for (const file of fresh) {
+    const id = file.replace(/\.md$/i, '');
+    if (kept.has(id)) {
+      host.appendChild(kept.get(id));
+      continue;
+    }
+    const box = document.createElement('div');
+    box.className = 'publish-entry';
+    box.dataset.entryId = id;
+    box.innerHTML = `
+      <div class="publish-entry-head">${escapeHtml(file)}</div>
+      <input type="text" data-entry-field="title" placeholder="标题（必填）" />
+      <input type="text" data-entry-field="category" placeholder="分类（必填，如 模型部署）" />
+      <input type="text" data-entry-field="tags" placeholder="标签，逗号分隔（如 x86_64,vLLM）" />
+      <label class="publish-entry-visible">
+        <input type="checkbox" data-entry-field="visible" checked /> 对外可见
+      </label>`;
+    host.appendChild(box);
+  }
+}
+
+function collectEntries() {
+  return [...document.querySelectorAll('[data-entry-id]')].map((box) => {
+    const val = (name) => box.querySelector(`[data-entry-field="${name}"]`);
+    return {
+      id: box.dataset.entryId,
+      title: val('title').value.trim(),
+      category: val('category').value.trim(),
+      tags: val('tags').value,
+      visible: val('visible').checked,
+    };
+  });
+}
+
+async function checkAccess() {
+  const out = $('#publishResult');
+  out.innerHTML = '<div class="publish-sub">查询中…</div>';
+  try {
+    const a = await api('/api/publish/access');
+    if (!a.ok) {
+      out.innerHTML = `<div class="publish-err">${escapeHtml(a.reason)}</div>`;
+      return;
+    }
+    const verdict = a.canPush
+      ? '可以直接提交到上游'
+      : a.fork
+      ? `没有上游写权限，将通过 ${a.fork} 提交`
+      : '没有上游写权限，名下也没有 fork：请确认 token 勾了 repo 权限，或先到上游仓库点 Fork';
+    out.innerHTML = `<div class="${a.canPush || a.fork ? 'publish-ok' : 'publish-err'}">
+        登录身份 ${escapeHtml(a.login)}
+        <div class="publish-sub">${escapeHtml(verdict)}</div>
+      </div>`;
+  } catch (e) {
+    out.innerHTML = `<div class="publish-err">${escapeHtml(e.message)}</div>`;
+  }
 }
 
 async function doPublish() {
@@ -1201,10 +1295,18 @@ async function doPublish() {
   try {
     const r = await api('/api/publish', {
       method: 'POST',
-      body: JSON.stringify({ branch, title, body: $('#publishBody').value, files }),
+      body: JSON.stringify({
+        branch,
+        title,
+        body: $('#publishBody').value,
+        files,
+        entries: collectEntries(),
+      }),
     });
+    const via = r.mode === 'direct' ? '直接提交到上游' : '通过你的 fork 提交';
     out.innerHTML = `<div class="publish-ok">
-        已创建 PR #${r.number}：<a href="${escapeAttr(r.url)}" target="_blank" rel="noreferrer">${escapeHtml(r.url)}</a>
+        已创建 PR #${r.number}（${escapeHtml(via)}）：
+        <a href="${escapeAttr(r.url)}" target="_blank" rel="noreferrer">${escapeHtml(r.url)}</a>
         <div class="publish-sub">${r.steps.map(escapeHtml).join(' · ')}</div>
       </div>`;
     setStatus(`PR #${r.number} 已创建`);

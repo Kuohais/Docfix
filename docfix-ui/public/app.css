@@ -652,6 +652,49 @@ body.resizing { cursor: col-resize; user-select: none; }
   color: var(--muted);
   min-width: 16px;
 }
+.publish-kind {
+  font-size: 10px;
+  padding: 0 5px;
+  border-radius: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.kind-new { background: #14342a; color: #6ee7b7; }
+.kind-existing { background: #1e293b; color: #94a3b8; }
+.kind-blocked { background: #3f1d1d; color: #fca5a5; }
+.publish-file.blocked { opacity: 0.55; cursor: not-allowed; }
+
+.publish-entry {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 8px;
+  margin-bottom: 8px;
+}
+.publish-entry-head {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  word-break: break-all;
+}
+.publish-entry input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+  background: #0f172a;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: inherit;
+  padding: 4px 6px;
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+.publish-entry-visible {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
 .publish-result { padding: 0 12px; }
 .publish-ok {
   background: #14342a;
