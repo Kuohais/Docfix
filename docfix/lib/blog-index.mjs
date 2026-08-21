@@ -74,9 +74,19 @@ export function validateEntries(entries, newFiles) {
   return null;
 }
 
-/** 把新条目并入上游索引；同 id 视为更新 */
+/**
+ * 把新条目并入上游索引；同 id 视为更新。
+ *
+ * 换行风格与 BOM 都沿用原文：这份索引在上游是 CRLF，若按 LF 写回，
+ * 每一行的结尾字节都会变，diff 会显示成「整份删除再新增」，
+ * 看不出真正加了哪一条。
+ */
 export function mergeIndex(baseJson, entries) {
-  const base = JSON.parse(String(baseJson).replace(/^\uFEFF/, ''));
+  const text = String(baseJson);
+  const hasBom = text.startsWith('\uFEFF');
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+
+  const base = JSON.parse(hasBom ? text.slice(1) : text);
   const out = [...base];
 
   for (const raw of entries || []) {
@@ -85,5 +95,7 @@ export function mergeIndex(baseJson, entries) {
     if (at >= 0) out[at] = e;
     else out.push(e);
   }
-  return `${JSON.stringify(out, null, 2)}\n`;
+
+  const body = JSON.stringify(out, null, 2).split('\n').join(eol);
+  return `${hasBom ? '\uFEFF' : ''}${body}${eol}`;
 }

@@ -176,9 +176,32 @@ describe('索引条目', () => {
     assert.equal(updated[0].title, '新标题');
   });
 
-  it('带 BOM 的上游索引也能解析', () => {
-    const merged = JSON.parse(mergeIndex('\uFEFF[]', [ok]));
-    assert.equal(merged.length, 1);
+  it('带 BOM 的上游索引也能解析，且 BOM 保留', () => {
+    const out = mergeIndex('\uFEFF[]', [ok]);
+    assert.equal(out.startsWith('\uFEFF'), true, 'BOM 必须原样保留');
+    assert.equal(JSON.parse(out.slice(1)).length, 1);
+  });
+
+  // 换行风格若被改写，diff 会显示成整份文件删除再新增，看不出真正的改动
+  it('原文是 CRLF 时输出也用 CRLF', () => {
+    const upstream = ['[', '  {', '    "id": "old"', '  }', ']', ''].join('\r\n');
+    const out = mergeIndex(upstream, []);
+    assert.equal(out.includes('\r\n'), true);
+    assert.equal(/[^\r]\n/.test(out), false, '不得混入裸 LF');
+    assert.equal(out.endsWith('\r\n'), true, '结尾换行也要沿用');
+  });
+
+  it('原文是 LF 时输出保持 LF', () => {
+    const out = mergeIndex('[\n  {\n    "id": "old"\n  }\n]\n', []);
+    assert.equal(out.includes('\r'), false);
+    assert.equal(out.endsWith('\n'), true);
+  });
+
+  it('只加一条时，除新增行外其余逐字节不变', () => {
+    const upstream =
+      ['[', '  {', '    "id": "old",', '    "title": "旧"', '  }', ']', ''].join('\r\n');
+    const out = mergeIndex(upstream, []);
+    assert.equal(out, upstream, '没有新增条目时输出应与原文完全一致');
   });
 });
 
