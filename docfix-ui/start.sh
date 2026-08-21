@@ -11,15 +11,7 @@ fi
 
 node tools/docfix/docfix.mjs doctor
 
-PORT="${1:-4173}"
-URL="http://127.0.0.1:${PORT}"
-
 echo
-echo "[docfix] 启动工作台：${URL}（Ctrl+C 停止）"
-if command -v open >/dev/null 2>&1; then
-  open "$URL" 2>/dev/null || true
-elif command -v xdg-open >/dev/null 2>&1; then
-  xdg-open "$URL" 2>/dev/null || true
-fi
-
-exec node tools/docfix-ui/server.mjs "$@"
+echo "[docfix] 启动中，浏览器会自动打开（Ctrl+C 停止）"
+# --open 交给服务端开浏览器，端口顺延时才不会打开到错误地址
+exec node tools/docfix-ui/server.mjs --open "$@"

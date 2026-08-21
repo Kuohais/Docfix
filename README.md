@@ -33,10 +33,19 @@ echo "/tools/" >> .git/info/exclude
 node tools/docfix-ui/server.mjs
 ```
 
-浏览器打开 <http://127.0.0.1:4173>。Windows 可直接双击 `tools/docfix-ui/start.bat`，
-macOS / Linux 用 `./tools/docfix-ui/start.sh`。
+浏览器会自动打开。更省事的方式是双击启动脚本：Windows 用 `tools\docfix-ui\start.bat`，
+macOS / Linux 用 `./tools/docfix-ui/start.sh`，它们会先跑一遍环境自检再启动。
 
-端口被占用时可以自己指定：`node tools/docfix-ui/server.mjs 8080`；不指定则自动往后顺延找空闲端口。
+Windows 还可以生成桌面快捷方式，之后双击图标即可：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\docfix-ui\create-shortcut.ps1
+```
+
+快捷方式指向 `start.bat`，所以工具更新后不用重新生成。
+
+端口被占用时可以自己指定：`node tools/docfix-ui/server.mjs 8080`；不指定则自动往后顺延找空闲端口，
+浏览器也会跟着打开实际使用的那个端口。
 
 工作流是：**选文档 → 点「转换」→ 看 Diff → 确认没问题再保存**。
 详细的窗口和侧栏说明见 [docfix-ui/README.md](docfix-ui/README.md)。

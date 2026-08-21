@@ -11,6 +11,7 @@
 
 import http from 'node:http';
 import net from 'node:net';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,9 +48,12 @@ function parseArgs(argv) {
   let port = null;
   let host = process.env.DOCFIX_UI_HOST || '127.0.0.1';
 
+  let open = false;
+
   for (const a of argv) {
     if (a.startsWith('--port=')) port = Number(a.slice(7));
     else if (a.startsWith('--host=')) host = a.slice(7);
+    else if (a === '--open') open = true;
     else if (/^\d+$/.test(a)) port = Number(a);
   }
   if (port === null && process.env.DOCFIX_UI_PORT) port = Number(process.env.DOCFIX_UI_PORT);
@@ -58,7 +62,22 @@ function parseArgs(argv) {
     console.error(`端口不合法: ${port}（应为 1-65535 的整数）`);
     process.exit(1);
   }
-  return { port, host, explicit: port !== null };
+  return { port, host, explicit: port !== null, open };
+}
+
+/** 由服务端自己打开浏览器，这样端口顺延时也不会打开到错误的地址 */
+function openBrowser(url) {
+  const cmd =
+    process.platform === 'win32'
+      ? ['cmd', ['/c', 'start', '', url]]
+      : process.platform === 'darwin'
+      ? ['open', [url]]
+      : ['xdg-open', [url]];
+  try {
+    spawn(cmd[0], cmd[1], { stdio: 'ignore', detached: true }).unref();
+  } catch {
+    /* 打不开就算了，命令行里已经打印了地址 */
+  }
 }
 
 function isPortFree(host, port) {
@@ -78,7 +97,12 @@ async function pickPort(host, start) {
   process.exit(1);
 }
 
-const { port: WANTED_PORT, host: HOST, explicit: PORT_EXPLICIT } = parseArgs(process.argv.slice(2));
+const {
+  port: WANTED_PORT,
+  host: HOST,
+  explicit: PORT_EXPLICIT,
+  open: OPEN_BROWSER,
+} = parseArgs(process.argv.slice(2));
 
 function json(res, status, data) {
   const body = JSON.stringify(data);
@@ -408,4 +432,5 @@ server.listen(PORT, HOST, () => {
   console.log('');
   console.log('  按 Ctrl+C 停止');
   console.log('');
+  if (OPEN_BROWSER) openBrowser(`http://${HOST}:${PORT}`);
 });
