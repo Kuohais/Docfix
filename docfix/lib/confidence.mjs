@@ -13,6 +13,7 @@ export const CHANGE_META = {
   'quote-space': { confidence: 'high', label: '引号空格', hint: '去掉引号与 URL 之间的空格' },
   'escaped-dash': { confidence: 'high', label: '转义横线', hint: '去掉无意义的 \\---' },
   'escaped-flag': { confidence: 'high', label: '转义参数', hint: '去掉命令参数前多余反斜杠' },
+  'escaped-heading': { confidence: 'high', label: '转义标题', hint: '还原被转义成 \\# 的标题' },
   'prompt-strip': { confidence: 'high', label: '提示符剥离', hint: '去掉 #/$/> 后写入代码框' },
   'heading-numbering': { confidence: 'high', label: '标题去序号', hint: '去掉「一、」「1.」等前缀' },
   'heading-spacing': { confidence: 'high', label: '标题空格', hint: '规范 # 与标题文字间距' },

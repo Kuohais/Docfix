@@ -494,6 +494,31 @@ function fixEscapedFlags(text, stat) {
   return out;
 }
 
+/**
+ * 从渲染页面复制正文时，`#` 常被转义成 `\#`，标题就退化成了普通文字。
+ * 必须在标题定级之前还原，否则 relevel 只看得见剩下的少数真标题，会把层级判反。
+ */
+function fixEscapedHeadings(text, stat) {
+  const lines = text.split(/\r?\n/);
+  let inFence = false;
+
+  const out = lines.map((line) => {
+    if (FENCE.test(line)) {
+      inFence = !inFence;
+      return line;
+    }
+    if (inFence) return line;
+
+    // 要求 # 后必须有空白再接内容，避免误伤 `\#tag` 这类行内写法
+    const m = line.match(/^([ \t]{0,3})\\(#{1,6})[ \t]+(\S.*)$/);
+    if (!m) return line;
+    stat.count('escaped-heading');
+    return `${m[1]}${m[2]} ${m[3].trim()}`;
+  });
+
+  return out.join('\n');
+}
+
 function wrapBareCommands(lines, stat) {
   const out = [];
   let i = 0;
@@ -793,6 +818,7 @@ export function processFileContent(body, opt, { name = 'inline' } = {}) {
   if (enabled(opt, 'quote-space')) text = fixQuoteSpace(text, stat);
   if (enabled(opt, 'escaped-dash')) text = fixEscapedDashes(text, stat);
   if (enabled(opt, 'escaped-flag')) text = fixEscapedFlags(text, stat);
+  if (enabled(opt, 'escaped-heading')) text = fixEscapedHeadings(text, stat);
 
   let lines = text.split(/\r?\n/);
 

@@ -353,6 +353,21 @@ describe('docfix golden fixtures', () => {
       assert.equal((text.match(/^```/gm) || []).length, 2, '不应新增围栏');
     });
 
+    it('escaped-heading: 还原 \\# 标题，但不碰代码框与行内写法', () => {
+      const input = fs.readFileSync(path.join(FIXTURES, 'escaped-heading', 'input.md'), 'utf8');
+      const { text, stat } = processFileContent(input, { preserveHardBreaks: true });
+
+      assert.equal(stat.changes['escaped-heading'], 3, '三个转义标题都应还原');
+      assert.match(text, /^# docker 启动命令报 OCI runtime create failed$/m, '首行标题还原为 H1');
+      assert.match(text, /^## 解决方法$/m, '# 后多个空格也应还原');
+
+      assert.equal(/^\\#/m.test(text.split('```')[0]), false, '正文里不应残留行首 \\#');
+      assert.match(text, /echo "\\# 这不是标题"/, '代码框内原样保留');
+      assert.match(text, /sed -i 's\/\\#foo\/bar\/'/, '代码框内原样保留');
+      assert.match(text, /行内的 \\#tag/, '行内写法不是标题，不能动');
+      assert.match(text, /^\\#紧贴文字/m, '# 后无空白不算标题');
+    });
+
     it('env-section-safe: 抽不干净的行整行保留，缺失字段不写占位符', () => {
       const input = fs.readFileSync(path.join(FIXTURES, 'env-section-safe', 'input.md'), 'utf8');
       const { text, findings } = processFileContent(input, { preserveHardBreaks: true });
