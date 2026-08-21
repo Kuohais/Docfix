@@ -43,13 +43,18 @@ node tools/docfix-ui/server.mjs
 浏览器会自动打开。更省事的方式是双击启动脚本：Windows 用 `tools\docfix-ui\start.bat`，
 macOS / Linux 用 `./tools/docfix-ui/start.sh`，它们会先跑一遍环境自检再启动。
 
-Windows 还可以生成桌面快捷方式，之后双击图标即可：
+安装脚本会顺手在桌面放一个「docfix 工作台」，之后双击即可。要单独重新生成：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\docfix-ui\create-shortcut.ps1
+powershell -ExecutionPolicy Bypass -File tools\docfix-ui\create-shortcut.ps1   # Windows
 ```
 
-快捷方式指向 `start.bat`，所以工具更新后不用重新生成。
+```bash
+./tools/docfix-ui/create-shortcut.sh                                          # macOS / Linux
+```
+
+macOS 上生成的是 `.command` 文件（Finder 双击即用终端启动），Linux 上是 `.desktop`。
+两者都只是指向启动脚本，所以工具更新后不用重新生成。
 
 端口被占用时可以自己指定：`node tools/docfix-ui/server.mjs 8080`；不指定则自动往后顺延找空闲端口，
 浏览器也会跟着打开实际使用的那个端口。

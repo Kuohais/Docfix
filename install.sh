@@ -42,10 +42,15 @@ if ! grep -qxF "/$TARGET/" "$EXCLUDE" 2>/dev/null; then
   say "已让 git 忽略 /$TARGET/（仅本地生效）"
 fi
 
-chmod +x "$TARGET/docfix-ui/start.sh" 2>/dev/null || true
+chmod +x "$TARGET/docfix-ui/start.sh" "$TARGET/docfix-ui/create-shortcut.sh" 2>/dev/null || true
 
 echo
 node "$TARGET/docfix/docfix.mjs" doctor
 
+if [ -x "$TARGET/docfix-ui/create-shortcut.sh" ]; then
+  echo
+  "$TARGET/docfix-ui/create-shortcut.sh" || true
+fi
+
 echo
-say "启动工作台：./tools/docfix-ui/start.sh（浏览器会自动打开）"
+say "双击桌面的「docfix 工作台」即可启动，浏览器会自动打开。"
