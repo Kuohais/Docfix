@@ -25,6 +25,8 @@ import {
 import { flattenFindings, FINDING_META } from './lib/findings.mjs';
 import { summarizeChanges } from '../docfix/lib/confidence.mjs';
 import { parseCorpusScanArgs, runCorpusScan } from '../docfix/lib/corpus-scan.mjs';
+import { getPublishStatus, publish } from '../docfix/lib/publish.mjs';
+import { writeCredentials, clearCredentials, CREDENTIALS_PATH } from '../docfix/lib/credentials.mjs';
 import { loadIndex, selectFiles } from '../docfix/lib/shared.mjs';
 
 const UI_ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -217,6 +219,40 @@ async function handleApi(req, res, url) {
       if (typeof body.content !== 'string') return json(res, 400, { error: '缺少 content' });
       fs.writeFileSync(abs, body.content, 'utf8');
       return json(res, 200, { ok: true, file: base });
+    }
+  }
+
+  if (req.method === 'GET' && url.pathname === '/api/publish/status') {
+    return json(res, 200, { ...getPublishStatus(), credentialsPath: CREDENTIALS_PATH });
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/publish/credentials') {
+    const body = await readBody(req);
+    try {
+      // 只回存放位置，绝不回显 token
+      const r = writeCredentials({ token: body.token, login: body.login || '' });
+      return json(res, 200, { ok: true, path: r.path });
+    } catch (err) {
+      return json(res, 400, { error: err.message });
+    }
+  }
+
+  if (req.method === 'DELETE' && url.pathname === '/api/publish/credentials') {
+    return json(res, 200, { ok: clearCredentials() });
+  }
+
+  if (req.method === 'POST' && url.pathname === '/api/publish') {
+    const body = await readBody(req);
+    try {
+      const r = await publish({
+        branch: body.branch,
+        title: body.title,
+        body: body.body || '',
+        files: body.files || [],
+      });
+      return json(res, 200, r);
+    } catch (err) {
+      return json(res, 400, { error: err.message });
     }
   }
 

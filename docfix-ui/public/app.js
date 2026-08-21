@@ -246,6 +246,8 @@ function setPanelTab(name) {
   document.querySelectorAll('[data-tab-pane]').forEach((pane) => {
     pane.classList.toggle('on', pane.dataset.tabPane === name);
   });
+  // 提交面板的数据依赖 git 状态，每次打开都重新读一次
+  if (name === 'publish') loadPublishStatus();
   saveLayout();
 }
 
@@ -1098,6 +1100,16 @@ function initEvents() {
   });
 
   $('#btnSave').addEventListener('click', () => saveFile().catch((e) => setStatus(e.message, true)));
+  $('#btnSaveToken').addEventListener('click', () => saveToken().catch((e) => setStatus(e.message, true)));
+  $('#btnClearToken').addEventListener('click', () =>
+    api('/api/publish/credentials', { method: 'DELETE' })
+      .then(loadPublishStatus)
+      .then(() => setStatus('token 已清除'))
+      .catch((e) => setStatus(e.message, true))
+  );
+  $('#btnPublishRefresh').addEventListener('click', () => loadPublishStatus());
+  $('#btnPublish').addEventListener('click', () => doPublish());
+
   $('#btnApply').addEventListener('click', () => applyFields().catch((e) => setStatus(e.message, true)));
   $('#btnPostprocess').addEventListener('click', () =>
     postprocess().catch((e) => setStatus(e.message, true))
@@ -1115,6 +1127,95 @@ function initEvents() {
       }
     }
   });
+}
+
+/* ---------- 提交 PR ---------- */
+
+function defaultBranchName() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `docfix/${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+}
+
+async function loadPublishStatus() {
+  const repoEl = $('#publishRepo');
+  const filesEl = $('#publishFiles');
+  try {
+    const s = await api('/api/publish/status');
+    if (!s.ready) {
+      repoEl.innerHTML = `<span style="color:#f87171">${escapeHtml(s.reason)}</span>`;
+      filesEl.innerHTML = '';
+      return;
+    }
+
+    repoEl.innerHTML = `
+      <div><b>${escapeHtml(s.remote)}</b> · 默认分支 ${escapeHtml(s.defaultBranch)}</div>
+      <div class="publish-sub">当前分支 ${escapeHtml(s.currentBranch)}${
+        s.identity ? ' · ' + escapeHtml(s.identity) : ' · <span style="color:#fbbf24">未配置 git 提交身份</span>'
+      }</div>`;
+
+    $('#publishTokenState').textContent = s.hasToken ? '已配置' : '未配置';
+    $('#publishTokenState').classList.toggle('on', !!s.hasToken);
+
+    filesEl.innerHTML = s.files.length
+      ? s.files
+          .map(
+            (f, i) => `<label class="publish-file">
+              <input type="checkbox" data-publish-file="${escapeAttr(f.file)}" ${i === 0 ? 'checked' : ''} />
+              <span class="publish-file-state">${escapeHtml(f.state || 'M')}</span>
+              <span>${escapeHtml(fileLabel(f.file))}</span>
+            </label>`
+          )
+          .join('')
+      : '<div class="finding-empty">没有改动的文章</div>';
+
+    if (!$('#publishBranch').value) $('#publishBranch').value = defaultBranchName();
+  } catch (e) {
+    repoEl.innerHTML = `<span style="color:#f87171">${escapeHtml(e.message)}</span>`;
+  }
+}
+
+async function saveToken() {
+  const input = $('#publishToken');
+  const token = input.value.trim();
+  if (!token) return setStatus('请先填入 token', true);
+  await api('/api/publish/credentials', { method: 'POST', body: JSON.stringify({ token }) });
+  input.value = '';
+  setStatus('token 已保存到仓库之外');
+  await loadPublishStatus();
+}
+
+async function doPublish() {
+  const btn = $('#btnPublish');
+  const out = $('#publishResult');
+  const files = [...document.querySelectorAll('[data-publish-file]:checked')].map(
+    (el) => el.dataset.publishFile
+  );
+  const branch = $('#publishBranch').value.trim();
+  const title = $('#publishTitle').value.trim();
+
+  if (!title) return setStatus('请填写 PR 标题', true);
+
+  btn.disabled = true;
+  out.innerHTML = '<div class="publish-sub">提交中…</div>';
+  try {
+    const r = await api('/api/publish', {
+      method: 'POST',
+      body: JSON.stringify({ branch, title, body: $('#publishBody').value, files }),
+    });
+    out.innerHTML = `<div class="publish-ok">
+        已创建 PR #${r.number}：<a href="${escapeAttr(r.url)}" target="_blank" rel="noreferrer">${escapeHtml(r.url)}</a>
+        <div class="publish-sub">${r.steps.map(escapeHtml).join(' · ')}</div>
+      </div>`;
+    setStatus(`PR #${r.number} 已创建`);
+    $('#publishBranch').value = '';
+    await loadPublishStatus();
+  } catch (e) {
+    out.innerHTML = `<div class="publish-err">${escapeHtml(e.message)}</div>`;
+    setStatus('提交失败', true);
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function boot() {

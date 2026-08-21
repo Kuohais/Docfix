@@ -94,6 +94,7 @@
         <button type="button" class="tab" data-tab="changes">改动 <span id="tabChangeCount" class="tab-count">0</span></button>
         <button type="button" class="tab" data-tab="corpus">语料</button>
         <button type="button" class="tab" data-tab="fields">资源</button>
+        <button type="button" class="tab" data-tab="publish">提交</button>
         <span class="grow"></span>
         <button type="button" class="mini close" data-close="panel" title="关闭">×</button>
       </div>
@@ -149,6 +150,41 @@
           <button id="btnApply" type="button" class="primary" disabled>应用到文档</button>
         </div>
         <p class="panel-hint">填写后点「应用」，替换转换后源码里的 <code>{{字段名}}</code>。固定地址见 <code>config/assets.json</code>。</p>
+      </div>
+
+      <div class="tab-pane" data-tab-pane="publish">
+        <div id="publishRepo" class="publish-repo">读取仓库信息…</div>
+
+        <div class="publish-section">
+          <div class="publish-label">GitHub token <span id="publishTokenState" class="publish-state">未配置</span></div>
+          <div class="publish-row">
+            <input type="password" id="publishToken" placeholder="ghp_… 需要 repo 权限" autocomplete="off" />
+            <button type="button" class="mini" id="btnSaveToken">保存</button>
+            <button type="button" class="mini" id="btnClearToken">清除</button>
+          </div>
+          <p class="panel-hint">保存在仓库之外，不会随提交泄露；界面不回显内容。</p>
+        </div>
+
+        <div class="publish-section">
+          <div class="publish-label">改动的文章</div>
+          <div id="publishFiles" class="publish-files">读取中…</div>
+        </div>
+
+        <div class="publish-section">
+          <div class="publish-label">分支名</div>
+          <input type="text" id="publishBranch" placeholder="docfix/20260821-1400" />
+          <div class="publish-label">PR 标题</div>
+          <input type="text" id="publishTitle" placeholder="docs: 整理文档格式" />
+          <div class="publish-label">PR 说明（可选）</div>
+          <textarea id="publishBody" rows="3" placeholder="本次改动说明"></textarea>
+        </div>
+
+        <div class="panel-actions">
+          <button id="btnPublish" type="button" class="primary">建分支并提 PR</button>
+          <button type="button" class="mini" id="btnPublishRefresh">刷新</button>
+        </div>
+        <div id="publishResult" class="publish-result"></div>
+        <p class="panel-hint">只提交勾选的文章；不会碰 tools/，也不允许直接推默认分支。</p>
       </div>
     </aside>
 

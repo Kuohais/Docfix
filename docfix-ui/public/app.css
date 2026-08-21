@@ -584,6 +584,94 @@ body.resizing { cursor: col-resize; user-select: none; }
   text-overflow: ellipsis;
 }
 
+/* ---------- 提交 PR ---------- */
+
+.publish-repo {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.publish-sub {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 3px;
+}
+.publish-section {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.publish-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 8px 0 4px;
+}
+.publish-label:first-child { margin-top: 0; }
+.publish-row {
+  display: flex;
+  gap: 6px;
+}
+.publish-row input { flex: 1; min-width: 0; }
+.publish-section input[type="text"],
+.publish-section input[type="password"],
+.publish-section textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: #0f172a;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: inherit;
+  padding: 5px 7px;
+  font-size: 13px;
+  font-family: inherit;
+}
+.publish-state {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: #3f1d1d;
+  color: #fca5a5;
+}
+.publish-state.on {
+  background: #14342a;
+  color: #6ee7b7;
+}
+.publish-files {
+  max-height: 180px;
+  overflow: auto;
+}
+.publish-file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+.publish-file-state {
+  font-size: 11px;
+  color: var(--muted);
+  min-width: 16px;
+}
+.publish-result { padding: 0 12px; }
+.publish-ok {
+  background: #14342a;
+  border: 1px solid #14532d;
+  color: #6ee7b7;
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-size: 12px;
+  word-break: break-all;
+}
+.publish-ok a { color: #6ee7b7; }
+.publish-err {
+  background: #3f1d1d;
+  border: 1px solid #7f1d1d;
+  color: #fca5a5;
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
 @media (max-width: 900px) {
   .file-picker input[type="search"] { width: 110px; }
   .file-picker select { min-width: 160px; max-width: 220px; }
