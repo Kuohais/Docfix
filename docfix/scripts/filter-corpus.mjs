@@ -7,12 +7,12 @@
  * 用途：CI 只对语料文章做红灯拦截，README、docs/ 等仓库自身文档不参与。
  */
 import fs from 'node:fs';
-import path from 'node:path';
 import { INDEX } from '../lib/shared.mjs';
+import { fileFromEntry } from '../lib/blog-index.mjs';
 
 const index = new Set(
-  JSON.parse(fs.readFileSync(INDEX, 'utf8'))
-    .map((e) => path.basename(String(e.file || '')))
+  JSON.parse(fs.readFileSync(INDEX, 'utf8').replace(/^\uFEFF/, ''))
+    .map(fileFromEntry)
     .filter(Boolean)
 );
 

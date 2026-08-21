@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { fileFromEntry } from './blog-index.mjs';
 
 export const TOOL_ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const REPO = path.resolve(TOOL_ROOT, '..', '..');
@@ -16,7 +17,7 @@ export function loadIndex() {
   const raw = loadJson(INDEX);
   const map = new Map();
   for (const entry of raw) {
-    const name = path.basename(String(entry.file || ''));
+    const name = fileFromEntry(entry);
     if (!name) continue;
     map.set(name, entry.visible === true || entry.visible === 'True');
   }

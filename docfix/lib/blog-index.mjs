@@ -14,6 +14,18 @@ export function idFromFile(file) {
   return String(file || '').replace(/\.md$/i, '');
 }
 
+/**
+ * 取条目对应的文件名。
+ * 旧结构里有独立的 file 字段，新结构去掉了它、约定文件名就是 <id>.md，
+ * 两种都要认——否则换成新结构后整个文档列表会变空。
+ */
+export function fileFromEntry(entry) {
+  const explicit = String(entry?.file || '').split(/[\\/]/).pop();
+  if (explicit) return explicit;
+  const id = String(entry?.id || '').trim();
+  return id ? `${id}.md` : '';
+}
+
 export function nowPubtime(d = new Date()) {
   const p = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;

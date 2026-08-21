@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadJson } from '../docfix/lib/shared.mjs';
+import { fileFromEntry } from '../docfix/lib/blog-index.mjs';
 import { processFileContent, scanContentFindings } from '../docfix/lib/fix.mjs';
 import { applyRulesToContent } from '../docfix/lib/rules.mjs';
 import {
@@ -114,7 +115,7 @@ function loadBlogsIndex() {
   const raw = loadJson(path.join(REPO, 'blogs.json'));
   const byFile = new Map();
   for (const entry of raw) {
-    const file = path.basename(String(entry.file || ''));
+    const file = fileFromEntry(entry);
     if (!file) continue;
     byFile.set(file, entry);
   }
@@ -177,12 +178,30 @@ async function handleApi(req, res, url) {
         category: e.category,
         category_id: e.category_id,
         visible: e.visible === true || e.visible === 'True',
-        file: path.basename(e.file || ''),
+        file: fileFromEntry(e),
         author: e.author,
       }))
-      .filter((e) => e.file)
-      .sort((a, b) => String(a.title).localeCompare(String(b.title), 'zh-CN'));
-    return json(res, 200, { items });
+      .filter((e) => e.file);
+
+    // 磁盘上还没登记进索引的文章也要能打开：新文章的索引条目是提交时才生成的
+    const known = new Set(items.map((e) => e.file));
+    const extra = fs
+      .readdirSync(REPO)
+      .filter((f) => f.endsWith('.md') && f !== 'README.md' && !known.has(f))
+      .map((f) => ({
+        id: f.replace(/\.md$/i, ''),
+        title: f,
+        category: '未登记',
+        visible: false,
+        file: f,
+        unindexed: true,
+      }));
+
+    const all = [...extra, ...items].sort((a, b) => {
+      if (Boolean(a.unindexed) !== Boolean(b.unindexed)) return a.unindexed ? -1 : 1;
+      return String(a.title).localeCompare(String(b.title), 'zh-CN');
+    });
+    return json(res, 200, { items: all });
   }
 
   if (req.method === 'GET' && url.pathname === '/api/config') {

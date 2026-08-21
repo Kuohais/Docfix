@@ -6,7 +6,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { classifySelection, parseRemote, prHead, validateBranch, validateFiles } from '../lib/publish.mjs';
-import { idFromFile, mergeIndex, normalizeEntry, validateEntries } from '../lib/blog-index.mjs';
+import { fileFromEntry, idFromFile, mergeIndex, normalizeEntry, validateEntries } from '../lib/blog-index.mjs';
 import { looksLikeToken, redact } from '../lib/credentials.mjs';
 
 describe('parseRemote', () => {
@@ -119,6 +119,20 @@ describe('索引条目', () => {
 
   it('id 由文件名推出', () => {
     assert.equal(idFromFile('my-post.md'), 'my-post');
+  });
+
+  it('新结构没有 file 字段时按 id 推出文件名', () => {
+    assert.equal(fileFromEntry({ id: 'my-post' }), 'my-post.md');
+  });
+
+  it('旧结构的 file 字段仍然优先，且只取文件名', () => {
+    assert.equal(fileFromEntry({ id: 'x', file: 'blogs/old-post.md' }), 'old-post.md');
+    assert.equal(fileFromEntry({ id: 'x', file: 'C:\\a\\old-post.md' }), 'old-post.md');
+  });
+
+  it('两个字段都缺时返回空，交由调用方跳过', () => {
+    assert.equal(fileFromEntry({}), '');
+    assert.equal(fileFromEntry(null), '');
   });
 
   it('只保留上游的字段，tags 支持逗号分隔', () => {
